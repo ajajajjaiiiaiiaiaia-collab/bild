@@ -14,6 +14,10 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
+      - name: List sln files (debug)
+        run: dir /s /b manups4e\*.sln
+        shell: cmd
+
       - name: Restore
         run: nuget restore manups4e\ConfuserEx.sln
         shell: cmd
@@ -36,6 +40,10 @@ jobs:
           path: koivm
 
       - uses: microsoft/setup-msbuild@v2
+
+      - name: List sln files (debug)
+        run: dir /s /b koivm\*.sln
+        shell: cmd
 
       - name: Restore
         run: dotnet restore koivm\KoiVM.sln
