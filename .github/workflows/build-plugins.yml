@@ -28,15 +28,20 @@ jobs:
         run: nuget restore "${{ steps.sln.outputs.path }}"
 
       - name: Build Release
-        shell: cmd
-        run: msbuild "${{ steps.sln.outputs.path }}" /p:Configuration=Release /m
+        shell: pwsh
+        run: |
+          $csprojs = Get-ChildItem -Path manups4e -Filter *.csproj -Recurse |
+            Where-Object { $_.FullName -notmatch '\\Tests\\' -and $_.FullName -notmatch '\.Tests\.' }
+          foreach ($p in $csprojs) {
+            msbuild $p.FullName /p:Configuration=Release /p:NbGVEnable=false /p:EnableBaseIntermediateOutputPathMismatchWarning=false /m
+          }
 
       - name: Copy DLLs
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path out_manups4e | Out-Null
           Get-ChildItem -Path manups4e -Recurse -Filter *.dll |
-            Where-Object { $_.FullName -match '\\bin\\Release\\' } |
+            Where-Object { $_.FullName -match '\\bin\\Release\\' -and $_.FullName -notmatch '\\Tests\\' } |
             Copy-Item -Destination out_manups4e -Force
 
       - uses: actions/upload-artifact@v4
