@@ -1,4 +1,3 @@
-
 name: Build Confuser Plugins
 
 on:
@@ -14,23 +13,37 @@ jobs:
           path: manups4e
 
       - uses: microsoft/setup-msbuild@v2
+      - uses: NuGet/setup-nuget@v2
 
-      - name: List sln files (debug)
-        run: dir /s /b manups4e\*.sln
-        shell: cmd
+      - name: Find solution
+        id: sln
+        shell: pwsh
+        run: |
+          $sln = Get-ChildItem -Path manups4e -Filter *.sln -Recurse | Select-Object -First 1
+          if (-not $sln) { throw "No .sln found" }
+          "path=$($sln.FullName)" >> $env:GITHUB_OUTPUT
 
       - name: Restore
-        run: nuget restore manups4e\Confuser2.sln
         shell: cmd
+        run: nuget restore "${{ steps.sln.outputs.path }}"
 
       - name: Build Release
-        run: msbuild manups4e\Confuser2.sln /p:Configuration=Release
         shell: cmd
+        run: msbuild "${{ steps.sln.outputs.path }}" /p:Configuration=Release /m
+
+      - name: Copy DLLs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out_manups4e | Out-Null
+          Get-ChildItem -Path manups4e -Recurse -Filter *.dll |
+            Where-Object { $_.FullName -match '\\bin\\Release\\' } |
+            Copy-Item -Destination out_manups4e -Force
 
       - uses: actions/upload-artifact@v4
         with:
           name: manups4e-plugins
-          path: manups4e/**/bin/Release/*.dll
+          path: out_manups4e/*.dll
+          if-no-files-output: warn
 
   build-koivm:
     runs-on: windows-latest
@@ -39,21 +52,31 @@ jobs:
         with:
           repository: kant2002/KoiVM-Virtualization
           path: koivm
+          submodules: recursive
 
       - uses: microsoft/setup-msbuild@v2
+      - uses: NuGet/setup-nuget@v2
 
-      - name: List sln files (debug)
-        run: dir /s /b koivm\*.sln
-        shell: cmd
+      - name: Restore and Build KoiVM
+        shell: pwsh
+        run: |
+          $projs = Get-ChildItem -Path koivm -Filter *.csproj -Recurse
+          if (-not $projs) { throw "No .csproj found in koivm" }
+          foreach ($p in $projs) {
+            nuget restore $p.FullName
+            msbuild $p.FullName /p:Configuration=Release /m
+          }
 
-      - name: Restore
-        run: dotnet restore koivm\KoiVM.sln
-
-      - name: Build Release
-        run: msbuild koivm\KoiVM.sln /p:Configuration=Release
-        shell: cmd
+      - name: Copy DLLs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out_koivm | Out-Null
+          Get-ChildItem -Path koivm -Recurse -Filter *.dll |
+            Where-Object { $_.FullName -match '\\bin\\Release\\' } |
+            Copy-Item -Destination out_koivm -Force
 
       - uses: actions/upload-artifact@v4
         with:
           name: koivm-plugins
-          path: koivm/KoiVM.Confuser/**/bin/Release/*.dll
+          path: out_koivm/*.dll
+          if-no-files-output: warn
