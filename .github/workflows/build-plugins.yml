@@ -1,0 +1,50 @@
+name: Build Confuser Plugins
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-manups4e:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: manups4e/ConfuserEx
+          path: manups4e
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Restore
+        run: nuget restore manups4e\ConfuserEx.sln
+        shell: cmd
+
+      - name: Build Release
+        run: msbuild manups4e\ConfuserEx.sln /p:Configuration=Release
+        shell: cmd
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manups4e-plugins
+          path: manups4e/**/bin/Release/*.dll
+
+  build-koivm:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kant2002/KoiVM-Virtualization
+          path: koivm
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Restore
+        run: dotnet restore koivm\KoiVM.sln
+
+      - name: Build Release
+        run: msbuild koivm\KoiVM.sln /p:Configuration=Release
+        shell: cmd
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: koivm-plugins
+          path: koivm/KoiVM.Confuser/**/bin/Release/*.dll
