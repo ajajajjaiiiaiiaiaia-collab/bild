@@ -1,3 +1,4 @@
+
 name: Build Confuser Plugins
 
 on:
@@ -19,11 +20,11 @@ jobs:
         shell: cmd
 
       - name: Restore
-        run: nuget restore manups4e\ConfuserEx.sln
+        run: nuget restore manups4e\Confuser2.sln
         shell: cmd
 
       - name: Build Release
-        run: msbuild manups4e\ConfuserEx.sln /p:Configuration=Release
+        run: msbuild manups4e\Confuser2.sln /p:Configuration=Release
         shell: cmd
 
       - uses: actions/upload-artifact@v4
