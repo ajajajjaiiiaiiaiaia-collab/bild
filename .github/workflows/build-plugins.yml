@@ -30,10 +30,15 @@ jobs:
       - name: Build Release
         shell: pwsh
         run: |
-          $csprojs = Get-ChildItem -Path manups4e -Filter *.csproj -Recurse |
-            Where-Object { $_.FullName -notmatch '\\Tests\\' -and $_.FullName -notmatch '\.Tests\.' }
-          foreach ($p in $csprojs) {
-            msbuild $p.FullName /p:Configuration=Release /p:NbGVEnable=false /p:EnableBaseIntermediateOutputPathMismatchWarning=false /m
+          $projs = Get-ChildItem -Path manups4e -Recurse |
+            Where-Object {
+              ($_.Extension -eq '.csproj' -or $_.Extension -eq '.proj') -and
+              $_.FullName -notmatch '\\Tests\\' -and
+              $_.FullName -notmatch '\.Tests\.' -and
+              $_.Name -notmatch 'PrivateP2PCaching'
+            }
+          foreach ($p in $projs) {
+            msbuild $p.FullName /p:Configuration=Release /p:DisableNerdbankGitVersioning=true /p:NbGV_DisableNerdbankGitVersioning=true /p:EnableBaseIntermediateOutputPathMismatchWarning=false /m
           }
 
       - name: Copy DLLs
